@@ -934,6 +934,8 @@ function StudentCard({ student, onLogCall, onViewDetails, onDelete, isSelected, 
   const [isLogging, setIsLogging] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [note, setNote] = useState('');
+  const [pendingOutcome, setPendingOutcome] = useState<CallOutcome | null>(null);
+  const [selectedEngagement, setSelectedEngagement] = useState<EngagementType | ''>('');
 
   const riskColors = {
     LOW: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -941,9 +943,11 @@ function StudentCard({ student, onLogCall, onViewDetails, onDelete, isSelected, 
     HIGH: 'bg-red-50 text-red-700 border-red-200 animate-pulse',
   };
 
-  const handleCallAction = (outcome: CallOutcome) => {
-    onLogCall(outcome, note);
+  const handleCallAction = (outcome: CallOutcome, engagement?: EngagementType) => {
+    onLogCall(outcome, note, engagement);
     setNote('');
+    setPendingOutcome(null);
+    setSelectedEngagement('');
     setIsLogging(false);
   };
 
@@ -1084,12 +1088,47 @@ function StudentCard({ student, onLogCall, onViewDetails, onDelete, isSelected, 
               className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20"
               autoFocus
             />
-            <div className="flex flex-wrap gap-2">
-              <LogButton color="orange" icon={<PhoneOff size={14} />} label="No Pick" onClick={() => handleCallAction('UNANSWERED')} />
-              <LogButton color="emerald" icon={<CheckCircle2 size={14} />} label="Will Come" onClick={() => handleCallAction('WILL_COME')} />
-              <LogButton color="blue" icon={<MessageSquare size={14} />} label="Answered" onClick={() => handleCallAction('ANSWERED')} />
-              <LogButton color="slate" icon={<X size={14} />} label="Cancel" onClick={() => setIsLogging(false)} />
-            </div>
+            {pendingOutcome ? (
+              <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400">Select Engagement Milestone</label>
+                  <select 
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10"
+                    value={selectedEngagement}
+                    onChange={(e) => setSelectedEngagement(e.target.value as EngagementType)}
+                  >
+                    <option value="">No specific milestone</option>
+                    {Object.entries(ENGAGEMENT_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => handleCallAction(pendingOutcome, selectedEngagement || undefined)}
+                    className="flex-1 rounded-xl bg-indigo-600 py-3 text-xs font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all active:scale-95"
+                  >
+                    Confirm Log
+                  </button>
+                  <button 
+                    onClick={() => {
+                      setPendingOutcome(null);
+                      setSelectedEngagement('');
+                    }}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-600 hover:bg-slate-50 transition-all"
+                  >
+                    Back
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <LogButton color="orange" icon={<PhoneOff size={14} />} label="No Pick" onClick={() => handleCallAction('UNANSWERED')} />
+                <LogButton color="emerald" icon={<CheckCircle2 size={14} />} label="Will Come" onClick={() => setPendingOutcome('WILL_COME')} />
+                <LogButton color="blue" icon={<MessageSquare size={14} />} label="Answered" onClick={() => setPendingOutcome('ANSWERED')} />
+                <LogButton color="slate" icon={<X size={14} />} label="Cancel" onClick={() => setIsLogging(false)} />
+              </div>
+            )}
           </motion.div>
         )}
       </div>
